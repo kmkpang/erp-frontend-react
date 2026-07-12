@@ -349,6 +349,7 @@ export const generatePDF = async (
 				const bankStr = `4. โอนเงินชําระค่าสินค้า ที่ ธนาคาร${bankInfo.bank_name} ( ${bankInfo.bank_account || ""} ) ${bankInfo.bank_number || ""}`;
 				doc.text(bankStr, 10, sigY + 52);
 			}
+			doc.text("5. หากลูกค้าต้องการหัก ณ ที่จ่าย 3% ต้องแจ้งล่วงหน้า หากชำระเงินแล้วทางบริษัทจะไม่ยอมรับการหัก 3%", 10, sigY + 56);
 		}
 	};
 

@@ -209,7 +209,7 @@ const QuotationFormModal = ({
 	// Update formData.remark when params change
 	React.useEffect(() => {
 		const { deposit, duration, bank } = remarkParams;
-		const newRemark = `1. ราคาทีเสนอเป็นเงินบาทไทย\n2. มัดจําค่าสินค้า ${deposit}% ส่วนที่เหลือชําระทั้งหมดในวันส่งของ หรือ ติดตั้งแล้วเสร็จ\n3. ระยะเวลาดําเนินการ ${duration} วัน หลังจากได้รับ มัดจํา หรือระยะเวลาขึ้น อยู่กับปริมาณสินค้าทีลูกค้าสั่งซื้อ หรือตามเงือนไขอื่นๆ ตามที่ตกลงกัน\n4. โอนเงินชําระค่าสินค้า ที่ ${bank}`;
+		const newRemark = `1. ราคาทีเสนอเป็นเงินบาทไทย\n2. มัดจําค่าสินค้า ${deposit}% ส่วนที่เหลือชําระทั้งหมดในวันส่งของ หรือ ติดตั้งแล้วเสร็จ\n3. ระยะเวลาดําเนินการ ${duration} วัน หลังจากได้รับ มัดจํา หรือระยะเวลาขึ้น อยู่กับปริมาณสินค้าทีลูกค้าสั่งซื้อ หรือตามเงือนไขอื่นๆ ตามที่ตกลงกัน\n4. โอนเงินชําระค่าสินค้า ที่ ${bank}\n5. หากลูกค้าต้องการหัก ณ ที่จ่าย 3% ต้องแจ้งล่วงหน้า หากชำระเงินแล้วทางบริษัทจะไม่ยอมรับการหัก 3%`;
 
 		setFormData((prev) => {
 			if (prev.remark === newRemark) return prev;
@@ -704,6 +704,11 @@ const QuotationFormModal = ({
 														value={remarkParams.bank}
 														onChange={(e) => handleRemarkChange("bank", e.target.value)}
 													/>
+												</div>
+												<div className="mb-1 d-flex align-items-center flex-wrap">
+													<div className="me-1">
+														5. หากลูกค้าต้องการหัก ณ ที่จ่าย 3% ต้องแจ้งล่วงหน้า หากชำระเงินแล้วทางบริษัทจะไม่ยอมรับการหัก 3%
+													</div>
 												</div>
 											</div>
 										</div>
