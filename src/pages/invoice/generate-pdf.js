@@ -369,7 +369,7 @@ export const generatePDF = async (
 			refText = `\n**รายละเอียดงานตามใบเสนอราคาเลขที่ ${row.quotation_num}`;
 		}
 
-		let description = `มัดจำก่อนผลิต ${pct}% ก่อนเริ่มงาน`;
+		let description = `มัดจำก่อนผลิต ${pct}% `;
 
 		products.forEach((item) => {
 			const productDef = productQuery?.find(
