@@ -464,7 +464,7 @@ export const generatePDF = async (
 			refText = `\n**รายละเอียดงานตามใบเสนอราคาเลขที่ ${row.quotation_num}`;
 		}
 
-		let description = `มัดจำค่าติดตั้งป้าย ${pct}% ก่อนเริ่มงาน`;
+		let description = `มัดจำก่อนผลิต ${pct}% ก่อนเริ่มงาน`;
 
 		products.forEach((item) => {
 			const productDef = productQuery?.find(
