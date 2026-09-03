@@ -58,6 +58,66 @@ const formatPhoneNumber = (phoneNumber) => {
 	return phoneNumber;
 };
 
+// Helper to split text with Thai word wrapping support based on maxWidth
+const splitText = (doc, text, maxWidth = 92) => {
+	if (!text) return ["-"];
+	const str = String(text);
+	const paragraphs = str.split(/\r?\n/);
+	const allLines = [];
+
+	for (const para of paragraphs) {
+		if (!para) {
+			allLines.push("");
+			continue;
+		}
+
+		if (typeof Intl !== "undefined" && Intl.Segmenter) {
+			try {
+				const segmenter = new Intl.Segmenter("th", { granularity: "word" });
+				const segments = Array.from(segmenter.segment(para)).map((s) => s.segment);
+				let currentLine = "";
+
+				for (const seg of segments) {
+					const candidate = currentLine + seg;
+					if (doc.getTextWidth(candidate) <= maxWidth) {
+						currentLine = candidate;
+					} else {
+						if (currentLine.trim()) {
+							allLines.push(currentLine.trim());
+							currentLine = seg.trimStart();
+							if (doc.getTextWidth(currentLine) > maxWidth) {
+								const chopped = doc.splitTextToSize(currentLine, maxWidth);
+								for (let i = 0; i < chopped.length - 1; i++) {
+									allLines.push(chopped[i]);
+								}
+								currentLine = chopped[chopped.length - 1] || "";
+							}
+						} else {
+							const chopped = doc.splitTextToSize(seg, maxWidth);
+							for (let i = 0; i < chopped.length - 1; i++) {
+								allLines.push(chopped[i]);
+							}
+							currentLine = chopped[chopped.length - 1] || "";
+						}
+					}
+				}
+				if (currentLine.trim()) {
+					allLines.push(currentLine.trim());
+				}
+				continue;
+			} catch (e) {
+				console.error(e)
+				// Fallback to doc.splitTextToSize below
+			}
+		}
+
+		const fallback = doc.splitTextToSize(para, maxWidth);
+		allLines.push(...fallback);
+	}
+
+	return allLines.length > 0 ? allLines : ["-"];
+};
+
 export const generatePDF = async (
 	action,
 	row,
@@ -167,20 +227,25 @@ export const generatePDF = async (
 		doc.setFont("THSarabunNew", "normal");
 		doc.setFontSize(14);
 		doc.text("ชื่อลูกค้า / Customer:", 12, 65);
-		doc.text(row.cus_name || "-", 45, 65);
+		const cusNameLines = splitText(doc, row.cus_name || "-", 92);
+		doc.text(cusNameLines, 45, 65);
 
-		const addressY = 72; // Closer to customer (was 75)
+		const nameExtraHeight = (cusNameLines.length - 1) * 5;
+		const addressY = 72 + nameExtraHeight;
 		doc.text("ที่อยู่ / Address:", 12, addressY);
-		const cusAddressLines = doc.splitTextToSize(row.cus_address || "-", 90);
+		const cusAddressLines = splitText(doc, row.cus_address || "-", 90);
 		doc.text(cusAddressLines, 45, addressY);
 
-		// Calculate dynamic spacing if address has > 1 line
-		const addressHeight = (cusAddressLines.length - 1) * 5;
-		const phoneY = 82 + addressHeight; // Was 85
+		// Calculate dynamic spacing if address or name has > 1 line
+		const addressExtraHeight = (cusAddressLines.length - 1) * 5;
+		const totalExtra = (cusNameLines.length - 1) + (cusAddressLines.length - 1);
+		const phoneGap = totalExtra >= 2 ? 8 : (totalExtra === 1 ? 9 : 10);
+		const phoneY = addressY + addressExtraHeight + phoneGap;
 		doc.text("เบอร์โทรศัพท์", 12, phoneY);
 		doc.text(formatPhoneNumber(row.cus_tel) || "-", 45, phoneY);
 
-		const taxY = phoneY + 9; // Was 95 (constant 10 jump)
+		const taxGap = totalExtra >= 2 ? 7 : (totalExtra === 1 ? 8 : 9);
+		const taxY = phoneY + taxGap;
 		doc.text("เลขประจำตัวผู้เสียภาษี", 12, taxY);
 		doc.text(row.cus_tax || "-", 45, taxY);
 		doc.rect(142, 60, 58, 45);
