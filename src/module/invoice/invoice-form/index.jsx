@@ -17,6 +17,7 @@ const getInitialFormState = () => ({
 	productForms: [],
 	remark: "",
 	remarkInfernal: "",
+	wht: "", // หัก ณ ที่จ่าย (optional)
 	vatType: "non-vat", // non-vat, included-vat, excluded-vat
 	total_grand: 0,
 	vat: 0,
@@ -125,6 +126,7 @@ const InvoiceFormModal = ({
 				grand_total: grandTotal || 0,
 				vat: vat,
 				total_grand: initialData.sale_totalprice || 0,
+				wht: initialData.wht ?? "",
 				remark: initialData.invoice_remark || initialData.remark || "",
 			};
 		}
@@ -272,6 +274,7 @@ const InvoiceFormModal = ({
 				remarkInfernal: newData.remarkInfernal,
 				total_grand: newData.total_grand,
 				vatType: newData.vatType,
+				wht: parseFloat(newData.wht) || 0,
 				credit_date_number: newData.credit_date_number,
 				credit_expired_date: newData.credit_expired_date,
 				status: newData.status,
@@ -1020,6 +1023,36 @@ const InvoiceFormModal = ({
 											/>
 										</div>
 									</div>
+									<div className="mb-3 row">
+										<label className="col-sm-3 col-form-label">หัก ณ ที่จ่าย (ไม่บังคับ):</label>
+										<div className="col-sm-9">
+											<input
+												type="number"
+												min="0"
+												step="0.01"
+												className="form-control"
+												name="wht"
+												value={formData.wht}
+												onChange={handleInputChange}
+												placeholder="กรอกจำนวนเงินหัก ณ ที่จ่าย (ถ้ามี)"
+											/>
+										</div>
+									</div>
+									{parseFloat(formData.wht) > 0 && (
+										<div className="mb-3 row">
+											<label className="col-sm-3 col-form-label fw-bold">ยอดชำระสุทธิ:</label>
+											<div className="col-sm-9">
+												<input
+													type="text"
+													className="form-control bg-light fw-bold"
+													disabled
+													value={(
+														parseFloat(formData.grand_total || 0) - parseFloat(formData.wht || 0)
+													).toFixed(2)}
+												/>
+											</div>
+										</div>
+									)}
 
 									<div className="mb-3 row">
 										<label className="col-sm-3 col-form-label">หมายเหตุ:</label>

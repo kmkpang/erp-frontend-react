@@ -16,6 +16,7 @@ const getInitialFormState = (requireCustomer) => ({
 	cus_tax: "",
 	productForms: [],
 	remark: "",
+	wht: "", // หัก ณ ที่จ่าย (optional)
 	vatType: "non-vat", // non-vat, included-vat, excluded-vat
 	payment_method: "เงินสด", // เงินสด, เงินโอน, เช็ค
 	total_price: 0,
@@ -160,6 +161,7 @@ const BillingNoteFormModal = ({
 				grand_total: grandTotal || 0,
 				vat: vat,
 				total_price: initialData.sale_totalprice || initialData.total_price || 0,
+				wht: initialData.wht ?? "",
 				doc_title: requireCustomer
 					? "ใบเสร็จรับเงิน/ใบกำกับภาษี"
 					: "ใบเสร็จรับเงิน/ใบกำกับภาษีอย่างย่อ",
@@ -331,6 +333,7 @@ const BillingNoteFormModal = ({
 				remark: newData.remark,
 				sale_totalprice: newData.total_price,
 				vatType: newData.vatType,
+				wht: parseFloat(newData.wht) || 0,
 				products: products,
 				invoice_id: newData.invoice_id || null,
 				sale_id: newData.sale_id || null,
@@ -1248,6 +1251,36 @@ const BillingNoteFormModal = ({
 											/>
 										</div>
 									</div>
+									<div className="mb-3 row">
+										<label className="col-sm-3 col-form-label">หัก ณ ที่จ่าย (ไม่บังคับ):</label>
+										<div className="col-sm-9">
+											<input
+												type="number"
+												min="0"
+												step="0.01"
+												className="form-control"
+												name="wht"
+												value={formData.wht}
+												onChange={handleInputChange}
+												placeholder="กรอกจำนวนเงินหัก ณ ที่จ่าย (ถ้ามี)"
+											/>
+										</div>
+									</div>
+									{parseFloat(formData.wht) > 0 && (
+										<div className="mb-3 row">
+											<label className="col-sm-3 col-form-label fw-bold">ยอดชำระสุทธิ:</label>
+											<div className="col-sm-9">
+												<input
+													type="text"
+													className="form-control bg-light fw-bold"
+													disabled
+													value={(
+														parseFloat(formData.grand_total || 0) - parseFloat(formData.wht || 0)
+													).toFixed(2)}
+												/>
+											</div>
+										</div>
+									)}
 									<div className="mb-3 row">
 										<label className="col-sm-3 col-form-label">รูปแบบการชำระเงิน:</label>
 										<div className="col-sm-9">

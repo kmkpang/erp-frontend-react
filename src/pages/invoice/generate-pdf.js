@@ -300,6 +300,9 @@ export const generatePDF = async (
 		netAmount = price + vatAmount;
 	}
 
+	const wht = parseFloat(row.wht) || 0; // หัก ณ ที่จ่าย (optional)
+	const payable = netAmount - wht; // ยอดชำระสุทธิหลังหัก ณ ที่จ่าย
+
 	const renderFooter = (lastY) => {
 		let finalY = lastY + 2;
 		const summaryX = 142;
@@ -307,7 +310,7 @@ export const generatePDF = async (
 
 		// Check if we have enough space for the summary/signatures (~90 units)
 		const pageHeight = doc.internal.pageSize.getHeight();
-		if (finalY + 95 > pageHeight) {
+		if (finalY + (wht > 0 ? 105 : 95) > pageHeight) {
 			doc.addPage();
 			renderHeader();
 			renderSectionBoxes();
@@ -332,8 +335,6 @@ export const generatePDF = async (
 		);
 
 		// VAT
-		const netY = finalY + 20;
-
 		doc.rect(summaryX, finalY + 10, summaryW, 10);
 		doc.text("VAT", summaryX + 2, finalY + 14);
 		doc.text("7%", summaryX + 2, finalY + 18);
@@ -342,6 +343,21 @@ export const generatePDF = async (
 				? ""
 				: vatAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 		doc.text(vatDisplay, summaryX + summaryW - 2, finalY + 17, { align: "right" });
+
+		// Withholding Tax (optional) — pushes Net Amount down by one row when present
+		let netY = finalY + 20;
+		if (wht > 0) {
+			doc.rect(summaryX, netY, summaryW, 10);
+			doc.text("หัก ณ ที่จ่าย", summaryX + 2, netY + 4);
+			doc.text("WHT", summaryX + 2, netY + 8);
+			doc.text(
+				"-" + wht.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+				summaryX + summaryW - 2,
+				netY + 7,
+				{ align: "right" }
+			);
+			netY += 10;
+		}
 		// Net Amount
 		doc.setFillColor(255, 235, 204);
 		doc.rect(summaryX, netY, 30, 15, "F"); // Label bg
@@ -352,7 +368,7 @@ export const generatePDF = async (
 		doc.text("NET AMOUNT", summaryX + 2, netY + 12);
 		doc.setFontSize(16);
 		doc.text(
-			netAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+			payable.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
 			198,
 			netY + 8,
 			{ align: "right" }
@@ -366,11 +382,11 @@ export const generatePDF = async (
 		doc.rect(40, netY + 7, 95, 10);
 		doc.text("ตัวอักษร", 10, netY + 13);
 		doc.setTextColor(blueColor[0], blueColor[1], blueColor[2]);
-		doc.text(`( ${toThaiBaht(netAmount)} )`, 87.5, netY + 13, { align: "center" });
+		doc.text(`( ${toThaiBaht(payable)} )`, 87.5, netY + 13, { align: "center" });
 		doc.setTextColor(0, 0, 0);
 
 		// Signatures
-		const sigY = finalY + 45; // Moved up slightly as Payment section might be different or removed
+		const sigY = finalY + 45 + (wht > 0 ? 10 : 0); // WHT row pushes net box (and signatures) down
 
 		// For Quotation, we usually have "Prepare By", "Approved By", "Customer Accept"
 		// BillingNote had "Customer/Approver", "Producer", "Authorized"

@@ -332,6 +332,9 @@ export const generatePDF = async (
 		netAmount = Math.round(netAmount);
 	}
 
+	const wht = parseFloat(row.wht) || 0; // หัก ณ ที่จ่าย (optional)
+	const payable = netAmount - wht; // ยอดชำระสุทธิหลังหัก ณ ที่จ่าย
+
 	const renderFooter = (lastY, copyLabel = "ต้นฉบับ") => {
 		let finalY = lastY + 2;
 		const summaryX = 142;
@@ -339,7 +342,7 @@ export const generatePDF = async (
 
 		const pageHeight = doc.internal.pageSize.getHeight();
 		// Billing note footer is quite tall due to payment details & signatures (~105 units)
-		if (finalY + 105 > pageHeight) {
+		if (finalY + (wht > 0 ? 115 : 105) > pageHeight) {
 			doc.addPage();
 			renderHeader(copyLabel);
 			renderSectionBoxes();
@@ -363,8 +366,6 @@ export const generatePDF = async (
 		);
 
 		// VAT
-		const netY = finalY + 20;
-
 		doc.rect(summaryX, finalY + 10, summaryW, 10);
 		doc.text("VAT", summaryX + 2, finalY + 14);
 		doc.text("7%", summaryX + 2, finalY + 18);
@@ -373,6 +374,21 @@ export const generatePDF = async (
 				? ""
 				: vatAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 		doc.text(vatDisplay, summaryX + summaryW - 2, finalY + 17, { align: "right" });
+
+		// Withholding Tax (optional) — pushes Net Amount down by one row when present
+		let netY = finalY + 20;
+		if (wht > 0) {
+			doc.rect(summaryX, netY, summaryW, 10);
+			doc.text("หัก ณ ที่จ่าย", summaryX + 2, netY + 4);
+			doc.text("WHT", summaryX + 2, netY + 8);
+			doc.text(
+				"-" + wht.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+				summaryX + summaryW - 2,
+				netY + 7,
+				{ align: "right" }
+			);
+			netY += 10;
+		}
 		// Net Amount
 		doc.setFillColor(255, 235, 204);
 		doc.rect(summaryX, netY, 30, 15, "F"); // Label bg
@@ -383,7 +399,7 @@ export const generatePDF = async (
 		doc.text("NET AMOUNT", summaryX + 2, netY + 12);
 		doc.setFontSize(16);
 		doc.text(
-			netAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+			payable.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
 			198,
 			netY + 8,
 			{ align: "right" }
@@ -460,7 +476,7 @@ export const generatePDF = async (
 		doc.setFontSize(14);
 		doc.text("จำนวนเงิน /Amount", 10, finalY + 33);
 		doc.text(
-			netAmount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+			payable.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
 			55,
 			finalY + 33
 		);
@@ -469,7 +485,7 @@ export const generatePDF = async (
 		doc.rect(40, finalY + 38, 100, 10);
 		doc.text("ตัวอักษร", 10, finalY + 44);
 		doc.setTextColor(blueColor[0], blueColor[1], blueColor[2]);
-		doc.text(`( ${toThaiBaht(netAmount)} )`, 90, finalY + 44, { align: "center" });
+		doc.text(`( ${toThaiBaht(payable)} )`, 90, finalY + 44, { align: "center" });
 		doc.setTextColor(0, 0, 0);
 
 		// Signatures
